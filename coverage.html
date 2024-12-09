@@ -1,0 +1,781 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>handlers: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/chyngyz-sydykov/go-web/application/handlers/bookHandler.go (88.9%)</option>
+				
+				<option value="file1">github.com/chyngyz-sydykov/go-web/application/handlers/handlers.go (100.0%)</option>
+				
+				<option value="file2">github.com/chyngyz-sydykov/go-web/application/handlers/ratingHandler.go (0.0%)</option>
+				
+				<option value="file3">github.com/chyngyz-sydykov/go-web/application/middleware/LogRequest.go (0.0%)</option>
+				
+				<option value="file4">github.com/chyngyz-sydykov/go-web/application/middleware/middleware.go (0.0%)</option>
+				
+				<option value="file5">github.com/chyngyz-sydykov/go-web/application/middleware/setHeaders.go (0.0%)</option>
+				
+				<option value="file6">github.com/chyngyz-sydykov/go-web/application/router/router.go (100.0%)</option>
+				
+				<option value="file7">github.com/chyngyz-sydykov/go-web/infrastructure/db/db.go (80.0%)</option>
+				
+				<option value="file8">github.com/chyngyz-sydykov/go-web/infrastructure/logger/logger.go (100.0%)</option>
+				
+				<option value="file9">github.com/chyngyz-sydykov/go-web/internal/book/repository.go (81.2%)</option>
+				
+				<option value="file10">github.com/chyngyz-sydykov/go-web/internal/book/service.go (93.3%)</option>
+				
+				<option value="file11">github.com/chyngyz-sydykov/go-web/internal/rating/service.go (92.9%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package handlers
+
+import (
+        "encoding/json"
+        "errors"
+        "net/http"
+        "strconv"
+        "time"
+
+        my_error "github.com/chyngyz-sydykov/go-web/error"
+        "github.com/chyngyz-sydykov/go-web/infrastructure/db/models"
+        "github.com/chyngyz-sydykov/go-web/internal/book"
+)
+
+type BookHandler struct {
+        service       book.BookService
+        commonHandler CommonHandler
+}
+
+type BookResponseDto struct {
+        ID          uint   `json:"id"`
+        Title       string `json:"title"`
+        ICBN        string `json:"icbn"`
+        PublishedAt time.Time
+        authorId    uint `json:"author_id"`
+}
+
+func NewBookHandler(service book.BookService, commonHandler CommonHandler) *BookHandler <span class="cov8" title="1">{
+        return &amp;BookHandler{service: service, commonHandler: commonHandler}
+}</span>
+
+func (handler *BookHandler) GetAll(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
+        books, err := handler.service.GetAll()
+        if err != nil </span><span class="cov0" title="0">{
+                http.Error(w, err.Error(), http.StatusInternalServerError)
+                handler.commonHandler.HandleError(w, err, http.StatusInternalServerError,
+                        ErrorResponse{
+                                Error: ErrorDetail{
+                                        Code:    SERVER_ERROR,
+                                        Message: "server error",
+                                },
+                        })
+                return
+        }</span>
+        <span class="cov8" title="1">json.NewEncoder(w).Encode(books)</span>
+}
+
+func (handler *BookHandler) GetByID(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
+        bookId, err := strconv.ParseUint(r.PathValue("bookId"), 10, 64)
+
+        if err != nil </span><span class="cov8" title="1">{
+                handler.commonHandler.HandleError(w, err, http.StatusBadRequest,
+                        ErrorResponse{
+                                Error: ErrorDetail{
+                                        Code:    INVALID_REQUEST,
+                                        Message: "invalid book id",
+                                },
+                        })
+                return
+        }</span>
+
+        <span class="cov8" title="1">book, err := handler.service.GetByID(uint(bookId))
+        if err != nil </span><span class="cov8" title="1">{
+                if errors.Is(err, my_error.ErrgRpcServerDown) </span><span class="cov8" title="1">{
+                        handler.commonHandler.LogError(err, http.StatusServiceUnavailable)
+                        json.NewEncoder(w).Encode(book)
+                        return
+                }</span> else<span class="cov8" title="1"> {
+                        handler.commonHandler.HandleError(w, err, http.StatusNotFound,
+                                ErrorResponse{
+                                        Error: ErrorDetail{
+                                                Code:    RESOURCE_NOT_FOUND,
+                                                Message: "Book with specified id is not found.",
+                                        },
+                                })
+                }</span>
+                <span class="cov8" title="1">return</span>
+        }
+        <span class="cov8" title="1">json.NewEncoder(w).Encode(book)</span>
+}
+
+func (handler *BookHandler) Create(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
+        var book models.Book
+        err := json.NewDecoder(r.Body).Decode(&amp;book)
+        if err != nil </span><span class="cov8" title="1">{
+                handler.commonHandler.HandleError(w, err, http.StatusBadRequest,
+                        ErrorResponse{
+                                Error: ErrorDetail{
+                                        Code:    INVALID_REQUEST,
+                                        Message: "provided book payload is invalid.",
+                                },
+                        })
+                return
+        }</span>
+        <span class="cov8" title="1">if err := handler.service.Create(&amp;book); err != nil </span><span class="cov8" title="1">{
+
+                handler.commonHandler.HandleError(w, err, http.StatusInternalServerError,
+                        ErrorResponse{
+                                Error: ErrorDetail{
+                                        Code:    SERVER_ERROR,
+                                        Message: "payload is corrupted.",
+                                },
+                        })
+                return
+        }</span>
+        <span class="cov8" title="1">w.Header().Set("Location", "api/v1/books/"+strconv.Itoa(int(book.ID)))
+        w.WriteHeader(http.StatusCreated)
+        json.NewEncoder(w).Encode(book)</span>
+}
+
+func (handler *BookHandler) Update(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
+
+        bookId, err := strconv.ParseUint(r.PathValue("bookId"), 10, 64)
+
+        if err != nil </span><span class="cov8" title="1">{
+                handler.commonHandler.HandleError(w, err, http.StatusBadRequest,
+                        ErrorResponse{
+                                Error: ErrorDetail{
+                                        Code:    INVALID_REQUEST,
+                                        Message: "invalid book id",
+                                },
+                        })
+                return
+        }</span>
+
+        <span class="cov8" title="1">var payload models.Book
+
+        err = json.NewDecoder(r.Body).Decode(&amp;payload)
+        if err != nil </span><span class="cov8" title="1">{
+                handler.commonHandler.HandleError(w, err, http.StatusBadRequest,
+                        ErrorResponse{
+                                Error: ErrorDetail{
+                                        Code:    INVALID_REQUEST,
+                                        Message: "provided payload is invalid.",
+                                },
+                        })
+                return
+        }</span>
+        <span class="cov8" title="1">var updatedBook *models.Book
+        updatedBook, err = handler.service.Update(uint(bookId), payload)
+        if err != nil </span><span class="cov8" title="1">{
+                if errors.Is(err, my_error.ErrNotFound) </span><span class="cov8" title="1">{
+                        handler.commonHandler.HandleError(w, err, http.StatusNotFound,
+                                ErrorResponse{
+                                        Error: ErrorDetail{
+                                                Code:    RESOURCE_NOT_FOUND,
+                                                Message: "Book with specified id is not found.",
+                                        },
+                                })
+                        return
+                }</span> else<span class="cov0" title="0"> {
+                        handler.commonHandler.HandleError(w, err, http.StatusInternalServerError,
+                                ErrorResponse{
+                                        Error: ErrorDetail{
+                                                Code:    SERVER_ERROR,
+                                                Message: "Couldn't update payload.",
+                                        },
+                                })
+                }</span>
+                <span class="cov0" title="0">return</span>
+        }
+        <span class="cov8" title="1">w.Header().Set("Location", "api/v1/books/"+strconv.Itoa(int(bookId)))
+        w.WriteHeader(http.StatusOK)
+        json.NewEncoder(w).Encode(updatedBook)</span>
+}
+
+func (handler *BookHandler) Delete(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
+
+        bookId, err := strconv.ParseUint(r.PathValue("bookId"), 10, 64)
+
+        if err != nil </span><span class="cov8" title="1">{
+                handler.commonHandler.HandleError(w, err, http.StatusBadRequest,
+                        ErrorResponse{
+                                Error: ErrorDetail{
+                                        Code:    INVALID_REQUEST,
+                                        Message: "invalid book id",
+                                },
+                        })
+                return
+        }</span>
+        <span class="cov8" title="1">err = handler.service.Delete(uint(bookId))
+
+        if err != nil </span><span class="cov8" title="1">{
+                if errors.Is(err, my_error.ErrNotFound) </span><span class="cov8" title="1">{
+                        handler.commonHandler.HandleError(w, err, http.StatusNotFound,
+                                ErrorResponse{
+                                        Error: ErrorDetail{
+                                                Code:    RESOURCE_NOT_FOUND,
+                                                Message: "Book with specified id is not found.",
+                                        },
+                                })
+                        return
+                }</span> else<span class="cov0" title="0"> {
+                        handler.commonHandler.HandleError(w, err, http.StatusInternalServerError,
+                                ErrorResponse{
+                                        Error: ErrorDetail{
+                                                Code:    SERVER_ERROR,
+                                                Message: "Couldn't update payload.",
+                                        },
+                                })
+                        return
+                }</span>
+
+        }
+        <span class="cov8" title="1">w.WriteHeader(http.StatusOK)</span>
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package handlers
+
+import (
+        "encoding/json"
+        "net/http"
+
+        "github.com/chyngyz-sydykov/go-web/infrastructure/logger"
+)
+
+type CommonHandlerInterface interface {
+        HandleError(w http.ResponseWriter, err error, statusCode int, errorResponse ErrorResponse)
+        LogError(err error, statusCode int)
+}
+
+type ErrorDetail struct {
+        Code    string `json:"code"`
+        Message string `json:"message"`
+}
+
+type ErrorResponse struct {
+        Error ErrorDetail `json:"error"`
+}
+
+type CommonHandler struct {
+        logger logger.LoggerInterface
+}
+
+const INVALID_REQUEST string = "INVALID_REQUEST"
+const RESOURCE_NOT_FOUND string = "RESOURCE_NOT_FOUND"
+const SERVER_ERROR string = "SERVER_ERROR"
+const SERVICE_NOT_AVAILABLE string = "SERVICE_NOT_AVAILABLE"
+
+func NewCommonHandler(logger logger.LoggerInterface) *CommonHandler <span class="cov8" title="1">{
+
+        return &amp;CommonHandler{logger: logger}
+}</span>
+
+func (c *CommonHandler) HandleError(w http.ResponseWriter, err error, statusCode int, errorResponse ErrorResponse) <span class="cov8" title="1">{
+        c.logger.LogError(statusCode, err)
+        w.WriteHeader(statusCode)
+        json.NewEncoder(w).Encode(errorResponse)
+}</span>
+
+func (c *CommonHandler) LogError(err error, statusCode int) <span class="cov8" title="1">{
+        c.logger.LogError(statusCode, err)
+}</span>
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package handlers
+
+import (
+        "encoding/json"
+        "net/http"
+)
+
+type RatingHandler struct {
+        commonHandler CommonHandler
+}
+
+func NewRatingHandler(commonHandler CommonHandler) *RatingHandler <span class="cov0" title="0">{
+        return &amp;RatingHandler{
+                commonHandler: commonHandler,
+        }
+}</span>
+
+func (handler *RatingHandler) GetByBookId(w http.ResponseWriter, r *http.Request) <span class="cov0" title="0">{
+        json.NewEncoder(w).Encode("{}")
+
+}</span>
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package middleware
+
+import (
+        "fmt"
+        "net/http"
+)
+
+func LogRequest(next http.Handler) http.HandlerFunc <span class="cov0" title="0">{
+        return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) </span><span class="cov0" title="0">{
+                fmt.Printf("method %s\n", r.Method)
+                next.ServeHTTP(w, r)
+        }</span>)
+}
+</pre>
+		
+		<pre class="file" id="file4" style="display: none">package middleware
+
+import (
+        "net/http"
+)
+
+type Middleware func(http.Handler) http.HandlerFunc
+
+type MiddleWareController struct {
+        stack []Middleware
+}
+
+func NewMiddlewareController() *MiddleWareController <span class="cov0" title="0">{
+        stack := []Middleware{
+                SetHeaders,
+                LogRequest,
+        }
+
+        return &amp;MiddleWareController{
+                stack: stack,
+        }
+}</span>
+
+func (mc MiddleWareController) Chain() Middleware <span class="cov0" title="0">{
+        return func(next http.Handler) http.HandlerFunc </span><span class="cov0" title="0">{
+                for i := len(mc.stack) - 1; i &gt;= 0; i-- </span><span class="cov0" title="0">{
+                        next = mc.stack[i](next)
+                }</span>
+
+                <span class="cov0" title="0">return next.ServeHTTP</span>
+        }
+}
+</pre>
+		
+		<pre class="file" id="file5" style="display: none">package middleware
+
+import "net/http"
+
+func SetHeaders(next http.Handler) http.HandlerFunc <span class="cov0" title="0">{
+        return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) </span><span class="cov0" title="0">{
+                w.Header().Set("Content-type", "application/json")
+                next.ServeHTTP(w, r)
+        }</span>)
+}
+</pre>
+		
+		<pre class="file" id="file6" style="display: none">package router
+
+import (
+        "net/http"
+
+        "github.com/chyngyz-sydykov/go-web/application"
+)
+
+func InitializeRouter(app *application.App) *http.ServeMux <span class="cov8" title="1">{
+        mux := http.NewServeMux()
+
+        mux.HandleFunc("GET /books", app.BookHandler.GetAll)
+        mux.HandleFunc("GET /books/{bookId}", app.BookHandler.GetByID)
+        mux.HandleFunc("POST /books", app.BookHandler.Create)
+        mux.HandleFunc("PUT /books/{bookId}", app.BookHandler.Update)
+        mux.HandleFunc("DELETE /books/{bookId}", app.BookHandler.Delete)
+
+        v1 := http.NewServeMux()
+        v1.Handle("/api/v1/", http.StripPrefix("/api/v1", mux))
+        return v1
+}</span>
+</pre>
+		
+		<pre class="file" id="file7" style="display: none">package db
+
+import (
+        "fmt"
+        "log"
+
+        "github.com/chyngyz-sydykov/go-web/infrastructure/config"
+        "github.com/chyngyz-sydykov/go-web/infrastructure/db/models"
+        "gorm.io/driver/postgres"
+        "gorm.io/gorm"
+)
+
+type DBInstance struct {
+        *gorm.DB
+}
+
+var db *gorm.DB
+
+func InitializeDatabase(dbConfig *config.DBConfig) (*gorm.DB, error) <span class="cov8" title="1">{
+        dsn := fmt.Sprintf("host=%s user=%s password=%s dbname=%s port=%s sslmode=disable",
+                dbConfig.Host, dbConfig.Username, dbConfig.Password, dbConfig.Name, dbConfig.Port)
+        var err error
+
+        db, err = gorm.Open(postgres.Open(dsn), &amp;gorm.Config{})
+        if err != nil </span><span class="cov0" title="0">{
+                log.Fatal("failed to connect database:", err)
+        }</span>
+
+        <span class="cov8" title="1">return db, nil</span>
+}
+
+func Migrate() <span class="cov8" title="1">{
+        err := db.AutoMigrate(&amp;models.Author{}, &amp;models.Book{})
+        if err != nil </span><span class="cov0" title="0">{
+                log.Fatal("failed to run migration:", err)
+        }</span>
+        <span class="cov8" title="1">log.Println("Migration completed successfully.")</span>
+}
+</pre>
+		
+		<pre class="file" id="file8" style="display: none">package logger
+
+import (
+        "log"
+        "os"
+)
+
+type LoggerInterface interface {
+        LogError(statusCode int, err error)
+}
+
+type Logger struct {
+}
+
+func NewLogger() *Logger <span class="cov8" title="1">{
+        return &amp;Logger{}
+}</span>
+
+func (logger *Logger) LogError(statusCode int, err error) <span class="cov8" title="1">{
+        errorLog := log.New(os.Stderr, "ERROR: ", log.Ldate|log.Ltime)
+        errorLog.Printf("status code: %d, error: %s", statusCode, err.Error())
+}</span>
+</pre>
+		
+		<pre class="file" id="file9" style="display: none">package book
+
+import (
+        "github.com/chyngyz-sydykov/go-web/infrastructure/db/models"
+
+        "gorm.io/gorm"
+)
+
+type BookRepositoryInterface interface {
+        GetAll() ([]models.Book, error)
+        GetByID(id int) (models.Book, error)
+        Create(book models.Book) error
+        Update(book *models.Book, payload models.Book) error
+}
+
+type BookRepository struct {
+        db *gorm.DB
+}
+
+func NewBookRepository(db *gorm.DB) *BookRepository <span class="cov8" title="1">{
+        return &amp;BookRepository{db: db}
+}</span>
+
+func (repository *BookRepository) GetAll() ([]models.Book, error) <span class="cov8" title="1">{
+        var books []models.Book
+        if err := repository.db.Find(&amp;books).Error; err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+        <span class="cov8" title="1">return books, nil</span>
+}
+
+func (repository *BookRepository) GetByID(id uint) (models.Book, error) <span class="cov8" title="1">{
+        var book models.Book
+        if err := repository.db.Preload("Author").First(&amp;book, id).Error; err != nil </span><span class="cov8" title="1">{
+                return book, err
+        }</span>
+        <span class="cov8" title="1">return book, nil</span>
+}
+
+func (repository *BookRepository) Create(book *models.Book) error <span class="cov8" title="1">{
+        return repository.db.Create(&amp;book).Error
+}</span>
+
+func (repository *BookRepository) Update(book *models.Book, payload models.Book) error <span class="cov8" title="1">{
+        if err := repository.db.Model(&amp;book).Updates(payload).Error; err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+        <span class="cov8" title="1">return nil</span>
+}
+
+func (repository *BookRepository) Delete(book *models.Book) error <span class="cov8" title="1">{
+        if err := repository.db.Unscoped().Delete(&amp;models.Book{}, book.ID).Error; err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+        <span class="cov8" title="1">return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file10" style="display: none">package book
+
+import (
+        "fmt"
+
+        my_error "github.com/chyngyz-sydykov/go-web/error"
+        "github.com/chyngyz-sydykov/go-web/infrastructure/db/models"
+        "github.com/chyngyz-sydykov/go-web/internal/rating"
+
+        "gorm.io/gorm"
+)
+
+type BookServiceInterface interface {
+        GetAll() ([]models.Book, error)
+        GetByID(id int) (BookDTO, error)
+        Create(book *models.Book) error
+        Update(book *models.Book) error
+}
+
+type BookService struct {
+        repository    BookRepository
+        ratingService rating.RatingServiceInterface
+}
+
+func NewBookService(db *gorm.DB, ratingService rating.RatingServiceInterface) *BookService <span class="cov8" title="1">{
+        repository := NewBookRepository(db)
+        return &amp;BookService{
+                repository:    *repository,
+                ratingService: ratingService,
+        }
+}</span>
+
+func (service *BookService) GetAll() ([]models.Book, error) <span class="cov8" title="1">{
+        return service.repository.GetAll()
+}</span>
+
+func (service *BookService) GetByID(id uint) (BookDTO, error) <span class="cov8" title="1">{
+        book, err := service.repository.GetByID(id)
+        if err != nil </span><span class="cov8" title="1">{
+                return BookDTO{}, err
+        }</span>
+        <span class="cov8" title="1">ratings, err := service.ratingService.GetByBookId(id)
+        if err != nil </span><span class="cov8" title="1">{
+                return service.mapToBookingDTO(book, ratings), err
+        }</span>
+        <span class="cov8" title="1">return service.mapToBookingDTO(book, ratings), nil</span>
+}
+
+func (service *BookService) Create(book *models.Book) error <span class="cov8" title="1">{
+        return service.repository.Create(book)
+}</span>
+
+func (service *BookService) Update(id uint, payload models.Book) (*models.Book, error) <span class="cov8" title="1">{
+        var book models.Book
+
+        // Find the book by ID
+        book, err := service.repository.GetByID(id)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, my_error.ErrNotFound
+        }</span>
+
+        // Update the book with the payload fields
+        <span class="cov8" title="1">err = service.repository.Update(&amp;book, payload)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">return &amp;book, nil</span>
+}
+
+func (service *BookService) Delete(id uint) error <span class="cov8" title="1">{
+        var book models.Book
+
+        // Find the book by ID
+        book, err := service.repository.GetByID(id)
+        if err != nil </span><span class="cov8" title="1">{
+                return my_error.ErrNotFound
+        }</span>
+
+        // Update the book with the payload fields
+        <span class="cov8" title="1">err = service.repository.Delete(&amp;book)
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">return nil</span>
+}
+
+func (service *BookService) mapToBookingDTO(book models.Book, ratingDTO []rating.RatingDTO) BookDTO <span class="cov8" title="1">{
+        fmt.Println("book", book.Author)
+        bookDTO := BookDTO{
+                ID:          book.ID,
+                Title:       book.Title,
+                ICBN:        book.ICBN,
+                PublishedAt: book.PublishedAt,
+                Ratings:     ratingDTO,
+                AuthorID:    int32(book.Author.ID),
+                Author: AuthorDTO{
+                        ID:        book.Author.ID,
+                        Firstname: book.Author.Firstname,
+                        Lastname:  book.Author.Lastname,
+                },
+        }
+        return bookDTO
+}</span>
+</pre>
+		
+		<pre class="file" id="file11" style="display: none">package rating
+
+import (
+        "context"
+        "log"
+        "time"
+
+        my_error "github.com/chyngyz-sydykov/go-web/error"
+
+        pb "github.com/chyngyz-sydykov/go-web/proto/rating"
+)
+
+type RatingServiceInterface interface {
+        GetByBookId(bookId uint) ([]RatingDTO, error)
+        //Create(rating any) error
+}
+
+type RatingService struct {
+        client  pb.RatingServiceClient
+        timeout time.Duration
+}
+
+func NewRatingService(client pb.RatingServiceClient, timeout time.Duration) *RatingService <span class="cov8" title="1">{
+
+        return &amp;RatingService{client: client, timeout: timeout}
+}</span>
+
+func (service *RatingService) GetByBookId(bookId uint) ([]RatingDTO, error) <span class="cov8" title="1">{
+        ctx, cancel := context.WithTimeout(context.Background(), service.timeout)
+        defer cancel()
+
+        getRatingRequest := &amp;pb.GetRatingsRequest{
+                BookId: int32(bookId),
+        }
+        response, err := service.client.GetRatings(ctx, getRatingRequest)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, my_error.ErrgRpcServerDown
+
+        }</span>
+
+        <span class="cov8" title="1">log.Printf("Rating returned successfully: %v", response.Ratings)
+        ratingDto := service.mapProtoBuffRatingToRatingDTO(response.Ratings)
+        return ratingDto, nil</span>
+}
+
+// func (service *RatingService) Create(rating any) error {
+//         //return service.repository.Create(book)
+//         return my_error.ErrNotFound
+// }
+
+func (s *RatingService) mapProtoBuffRatingToRatingDTO(ratings []*pb.Rating) []RatingDTO <span class="cov8" title="1">{
+        mapped := make([]RatingDTO, len(ratings))
+
+        for i, r := range ratings </span><span class="cov8" title="1">{
+                mapped[i] = RatingDTO{
+                        RatingID: r.GetRatingId(),
+                        BookID:   r.GetBookId(),
+                        Rating:   r.GetRating(),
+                        Comment:  r.GetComment(),
+                }
+        }</span>
+
+        <span class="cov8" title="1">return mapped</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
