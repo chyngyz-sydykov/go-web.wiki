@@ -61,11 +61,11 @@
 				
 				<option value="file2">github.com/chyngyz-sydykov/go-web/application/handlers/ratingHandler.go (0.0%)</option>
 				
-				<option value="file3">github.com/chyngyz-sydykov/go-web/application/middleware/LogRequest.go (0.0%)</option>
+				<option value="file3">github.com/chyngyz-sydykov/go-web/application/middleware/LogRequest.go (100.0%)</option>
 				
-				<option value="file4">github.com/chyngyz-sydykov/go-web/application/middleware/middleware.go (0.0%)</option>
+				<option value="file4">github.com/chyngyz-sydykov/go-web/application/middleware/middleware.go (100.0%)</option>
 				
-				<option value="file5">github.com/chyngyz-sydykov/go-web/application/middleware/setHeaders.go (0.0%)</option>
+				<option value="file5">github.com/chyngyz-sydykov/go-web/application/middleware/setHeaders.go (100.0%)</option>
 				
 				<option value="file6">github.com/chyngyz-sydykov/go-web/application/router/router.go (100.0%)</option>
 				
@@ -152,7 +152,7 @@ func (handler *BookHandler) GetByID(w http.ResponseWriter, r *http.Request) <spa
                 return
         }</span>
 
-        <span class="cov8" title="1">book, err := handler.service.GetByID(uint(bookId))
+        <span class="cov8" title="1">book, err := handler.service.GetByID(int(bookId))
         if err != nil </span><span class="cov8" title="1">{
                 if errors.Is(err, my_error.ErrgRpcServerDown) </span><span class="cov8" title="1">{
                         handler.commonHandler.LogError(err, http.StatusServiceUnavailable)
@@ -230,7 +230,7 @@ func (handler *BookHandler) Update(w http.ResponseWriter, r *http.Request) <span
                 return
         }</span>
         <span class="cov8" title="1">var updatedBook *models.Book
-        updatedBook, err = handler.service.Update(uint(bookId), payload)
+        updatedBook, err = handler.service.Update(int(bookId), payload)
         if err != nil </span><span class="cov8" title="1">{
                 if errors.Is(err, my_error.ErrNotFound) </span><span class="cov8" title="1">{
                         handler.commonHandler.HandleError(w, err, http.StatusNotFound,
@@ -271,7 +271,7 @@ func (handler *BookHandler) Delete(w http.ResponseWriter, r *http.Request) <span
                         })
                 return
         }</span>
-        <span class="cov8" title="1">err = handler.service.Delete(uint(bookId))
+        <span class="cov8" title="1">err = handler.service.Delete(int(bookId))
 
         if err != nil </span><span class="cov8" title="1">{
                 if errors.Is(err, my_error.ErrNotFound) </span><span class="cov8" title="1">{
@@ -377,8 +377,8 @@ import (
         "net/http"
 )
 
-func LogRequest(next http.Handler) http.HandlerFunc <span class="cov0" title="0">{
-        return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) </span><span class="cov0" title="0">{
+func LogRequest(next http.Handler) http.HandlerFunc <span class="cov8" title="1">{
+        return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) </span><span class="cov8" title="1">{
                 fmt.Printf("method %s\n", r.Method)
                 next.ServeHTTP(w, r)
         }</span>)
@@ -397,7 +397,7 @@ type MiddleWareController struct {
         stack []Middleware
 }
 
-func NewMiddlewareController() *MiddleWareController <span class="cov0" title="0">{
+func NewMiddlewareController() *MiddleWareController <span class="cov8" title="1">{
         stack := []Middleware{
                 SetHeaders,
                 LogRequest,
@@ -408,13 +408,13 @@ func NewMiddlewareController() *MiddleWareController <span class="cov0" title="0
         }
 }</span>
 
-func (mc MiddleWareController) Chain() Middleware <span class="cov0" title="0">{
-        return func(next http.Handler) http.HandlerFunc </span><span class="cov0" title="0">{
-                for i := len(mc.stack) - 1; i &gt;= 0; i-- </span><span class="cov0" title="0">{
+func (mc MiddleWareController) Chain() Middleware <span class="cov8" title="1">{
+        return func(next http.Handler) http.HandlerFunc </span><span class="cov8" title="1">{
+                for i := len(mc.stack) - 1; i &gt;= 0; i-- </span><span class="cov8" title="1">{
                         next = mc.stack[i](next)
                 }</span>
 
-                <span class="cov0" title="0">return next.ServeHTTP</span>
+                <span class="cov8" title="1">return next.ServeHTTP</span>
         }
 }
 </pre>
@@ -423,8 +423,8 @@ func (mc MiddleWareController) Chain() Middleware <span class="cov0" title="0">{
 
 import "net/http"
 
-func SetHeaders(next http.Handler) http.HandlerFunc <span class="cov0" title="0">{
-        return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) </span><span class="cov0" title="0">{
+func SetHeaders(next http.Handler) http.HandlerFunc <span class="cov8" title="1">{
+        return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) </span><span class="cov8" title="1">{
                 w.Header().Set("Content-type", "application/json")
                 next.ServeHTTP(w, r)
         }</span>)
@@ -549,7 +549,7 @@ func (repository *BookRepository) GetAll() ([]models.Book, error) <span class="c
         <span class="cov8" title="1">return books, nil</span>
 }
 
-func (repository *BookRepository) GetByID(id uint) (models.Book, error) <span class="cov8" title="1">{
+func (repository *BookRepository) GetByID(id int) (models.Book, error) <span class="cov8" title="1">{
         var book models.Book
         if err := repository.db.Preload("Author").First(&amp;book, id).Error; err != nil </span><span class="cov8" title="1">{
                 return book, err
@@ -592,7 +592,8 @@ type BookServiceInterface interface {
         GetAll() ([]models.Book, error)
         GetByID(id int) (BookDTO, error)
         Create(book *models.Book) error
-        Update(book *models.Book) error
+        Update(id int, payload models.Book) (*models.Book, error)
+        Delete(id int) error
 }
 
 type BookService struct {
@@ -612,7 +613,7 @@ func (service *BookService) GetAll() ([]models.Book, error) <span class="cov8" t
         return service.repository.GetAll()
 }</span>
 
-func (service *BookService) GetByID(id uint) (BookDTO, error) <span class="cov8" title="1">{
+func (service *BookService) GetByID(id int) (BookDTO, error) <span class="cov8" title="1">{
         book, err := service.repository.GetByID(id)
         if err != nil </span><span class="cov8" title="1">{
                 return BookDTO{}, err
@@ -628,7 +629,7 @@ func (service *BookService) Create(book *models.Book) error <span class="cov8" t
         return service.repository.Create(book)
 }</span>
 
-func (service *BookService) Update(id uint, payload models.Book) (*models.Book, error) <span class="cov8" title="1">{
+func (service *BookService) Update(id int, payload models.Book) (*models.Book, error) <span class="cov8" title="1">{
         var book models.Book
 
         // Find the book by ID
@@ -646,7 +647,7 @@ func (service *BookService) Update(id uint, payload models.Book) (*models.Book, 
         <span class="cov8" title="1">return &amp;book, nil</span>
 }
 
-func (service *BookService) Delete(id uint) error <span class="cov8" title="1">{
+func (service *BookService) Delete(id int) error <span class="cov8" title="1">{
         var book models.Book
 
         // Find the book by ID
@@ -696,7 +697,7 @@ import (
 )
 
 type RatingServiceInterface interface {
-        GetByBookId(bookId uint) ([]RatingDTO, error)
+        GetByBookId(bookId int) ([]RatingDTO, error)
         //Create(rating any) error
 }
 
@@ -710,7 +711,7 @@ func NewRatingService(client pb.RatingServiceClient, timeout time.Duration) *Rat
         return &amp;RatingService{client: client, timeout: timeout}
 }</span>
 
-func (service *RatingService) GetByBookId(bookId uint) ([]RatingDTO, error) <span class="cov8" title="1">{
+func (service *RatingService) GetByBookId(bookId int) ([]RatingDTO, error) <span class="cov8" title="1">{
         ctx, cancel := context.WithTimeout(context.Background(), service.timeout)
         defer cancel()
 
