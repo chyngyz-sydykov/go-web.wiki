@@ -59,7 +59,7 @@
 				
 				<option value="file1">github.com/chyngyz-sydykov/go-web/application/handlers/handlers.go (100.0%)</option>
 				
-				<option value="file2">github.com/chyngyz-sydykov/go-web/application/handlers/ratingHandler.go (0.0%)</option>
+				<option value="file2">github.com/chyngyz-sydykov/go-web/application/handlers/ratingHandler.go (86.7%)</option>
 				
 				<option value="file3">github.com/chyngyz-sydykov/go-web/application/middleware/LogRequest.go (100.0%)</option>
 				
@@ -75,9 +75,9 @@
 				
 				<option value="file9">github.com/chyngyz-sydykov/go-web/internal/book/repository.go (81.2%)</option>
 				
-				<option value="file10">github.com/chyngyz-sydykov/go-web/internal/book/service.go (93.3%)</option>
+				<option value="file10">github.com/chyngyz-sydykov/go-web/internal/book/service.go (93.1%)</option>
 				
-				<option value="file11">github.com/chyngyz-sydykov/go-web/internal/rating/service.go (92.9%)</option>
+				<option value="file11">github.com/chyngyz-sydykov/go-web/internal/rating/service.go (96.4%)</option>
 				
 				</select>
 			</div>
@@ -351,23 +351,66 @@ func (c *CommonHandler) LogError(err error, statusCode int) <span class="cov8" t
 
 import (
         "encoding/json"
+        "errors"
         "net/http"
+
+        my_error "github.com/chyngyz-sydykov/go-web/error"
+        "github.com/chyngyz-sydykov/go-web/internal/rating"
 )
 
 type RatingHandler struct {
         commonHandler CommonHandler
+        service       rating.RatingServiceInterface
 }
 
-func NewRatingHandler(commonHandler CommonHandler) *RatingHandler <span class="cov0" title="0">{
+func NewRatingHandler(service rating.RatingServiceInterface, commonHandler CommonHandler) *RatingHandler <span class="cov8" title="1">{
         return &amp;RatingHandler{
+                service:       service,
                 commonHandler: commonHandler,
         }
 }</span>
 
-func (handler *RatingHandler) GetByBookId(w http.ResponseWriter, r *http.Request) <span class="cov0" title="0">{
-        json.NewEncoder(w).Encode("{}")
+func (handler *RatingHandler) SaveRating(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
+        var ratingDTO rating.RatingDTO
+        err := json.NewDecoder(r.Body).Decode(&amp;ratingDTO)
+        if err != nil </span><span class="cov0" title="0">{
+                handler.commonHandler.HandleError(w, err, http.StatusBadRequest,
+                        ErrorResponse{
+                                Error: ErrorDetail{
+                                        Code:    INVALID_REQUEST,
+                                        Message: "provided rating payload is invalid.",
+                                },
+                        })
+                return
+        }</span>
 
-}</span>
+        <span class="cov8" title="1">if err := handler.service.Create(&amp;ratingDTO); err != nil </span><span class="cov8" title="1">{
+
+                if errors.Is(err, my_error.ErrInvalidArgument) </span><span class="cov8" title="1">{
+                        handler.commonHandler.HandleError(w, err, http.StatusBadRequest,
+                                ErrorResponse{
+                                        Error: ErrorDetail{
+                                                Code:    INVALID_REQUEST,
+                                                Message: "provided rating payload is invalid.",
+                                        },
+                                })
+                        return
+                }</span> else<span class="cov8" title="1"> {
+                        handler.commonHandler.HandleError(w, err, http.StatusInternalServerError,
+                                ErrorResponse{
+                                        Error: ErrorDetail{
+                                                Code:    SERVER_ERROR,
+                                                Message: "Couldn't create payload.",
+                                        },
+                                })
+                }</span>
+                <span class="cov8" title="1">return</span>
+        }
+        <span class="cov8" title="1">w.Header().Set("Location", "api/v1/rating/"+ratingDTO.RatingID)
+        w.WriteHeader(http.StatusCreated)
+        json.NewEncoder(w).Encode(ratingDTO)</span>
+
+}
 </pre>
 		
 		<pre class="file" id="file3" style="display: none">package middleware
@@ -447,6 +490,8 @@ func InitializeRouter(app *application.App) *http.ServeMux <span class="cov8" ti
         mux.HandleFunc("POST /books", app.BookHandler.Create)
         mux.HandleFunc("PUT /books/{bookId}", app.BookHandler.Update)
         mux.HandleFunc("DELETE /books/{bookId}", app.BookHandler.Delete)
+
+        mux.HandleFunc("POST /ratings", app.RatingHandler.SaveRating)
 
         v1 := http.NewServeMux()
         v1.Handle("/api/v1/", http.StripPrefix("/api/v1", mux))
@@ -579,8 +624,6 @@ func (repository *BookRepository) Delete(book *models.Book) error <span class="c
 		<pre class="file" id="file10" style="display: none">package book
 
 import (
-        "fmt"
-
         my_error "github.com/chyngyz-sydykov/go-web/error"
         "github.com/chyngyz-sydykov/go-web/infrastructure/db/models"
         "github.com/chyngyz-sydykov/go-web/internal/rating"
@@ -666,7 +709,6 @@ func (service *BookService) Delete(id int) error <span class="cov8" title="1">{
 }
 
 func (service *BookService) mapToBookingDTO(book models.Book, ratingDTO []rating.RatingDTO) BookDTO <span class="cov8" title="1">{
-        fmt.Println("book", book.Author)
         bookDTO := BookDTO{
                 ID:          book.ID,
                 Title:       book.Title,
@@ -688,17 +730,18 @@ func (service *BookService) mapToBookingDTO(book models.Book, ratingDTO []rating
 
 import (
         "context"
-        "log"
         "time"
 
         my_error "github.com/chyngyz-sydykov/go-web/error"
+        "google.golang.org/grpc/codes"
+        "google.golang.org/grpc/status"
 
         pb "github.com/chyngyz-sydykov/go-web/proto/rating"
 )
 
 type RatingServiceInterface interface {
         GetByBookId(bookId int) ([]RatingDTO, error)
-        //Create(rating any) error
+        Create(ratingDTO *RatingDTO) error
 }
 
 type RatingService struct {
@@ -724,17 +767,44 @@ func (service *RatingService) GetByBookId(bookId int) ([]RatingDTO, error) <span
 
         }</span>
 
-        <span class="cov8" title="1">log.Printf("Rating returned successfully: %v", response.Ratings)
-        ratingDto := service.mapProtoBuffRatingToRatingDTO(response.Ratings)
-        return ratingDto, nil</span>
+        <span class="cov8" title="1">ratingsDto := service.mapProtoBuffRatingListToRatingDTOList(response.Ratings)
+        return ratingsDto, nil</span>
 }
 
-// func (service *RatingService) Create(rating any) error {
-//         //return service.repository.Create(book)
-//         return my_error.ErrNotFound
-// }
+func (service *RatingService) Create(ratingDTO *RatingDTO) error <span class="cov8" title="1">{
+        ctx, cancel := context.WithTimeout(context.Background(), service.timeout)
+        defer cancel()
+        saveRatingRequest := service.maRatingDTOTopProtoBuffRating(ratingDTO)
+        response, err := service.client.SaveRating(ctx, saveRatingRequest)
 
-func (s *RatingService) mapProtoBuffRatingToRatingDTO(ratings []*pb.Rating) []RatingDTO <span class="cov8" title="1">{
+        if err != nil </span><span class="cov8" title="1">{
+                if status.Code(err) == codes.InvalidArgument </span><span class="cov8" title="1">{
+                        return my_error.ErrInvalidArgument
+                }</span>
+                <span class="cov8" title="1">return my_error.ErrgRpcServerDown</span>
+
+        }
+
+        <span class="cov8" title="1">service.mapProtoBuffRatingToRatingDTO(ratingDTO, response.Rating)
+        return nil</span>
+}
+
+func (s *RatingService) mapProtoBuffRatingToRatingDTO(ratingDTO *RatingDTO, ratings *pb.Rating) <span class="cov8" title="1">{
+        ratingDTO.RatingID = ratings.GetRatingId()
+        ratingDTO.BookID = ratings.GetBookId()
+        ratingDTO.Rating = ratings.GetRating()
+        ratingDTO.Comment = ratings.GetComment()
+
+}</span>
+func (s *RatingService) maRatingDTOTopProtoBuffRating(ratingDTO *RatingDTO) *pb.SaveRatingRequest <span class="cov8" title="1">{
+        return &amp;pb.SaveRatingRequest{
+                BookId:  ratingDTO.BookID,
+                Rating:  ratingDTO.Rating,
+                Comment: ratingDTO.Comment,
+        }
+}</span>
+
+func (s *RatingService) mapProtoBuffRatingListToRatingDTOList(ratings []*pb.Rating) []RatingDTO <span class="cov8" title="1">{
         mapped := make([]RatingDTO, len(ratings))
 
         for i, r := range ratings </span><span class="cov8" title="1">{
