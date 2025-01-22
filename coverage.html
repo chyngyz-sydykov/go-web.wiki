@@ -73,7 +73,7 @@
 				
 				<option value="file8">github.com/chyngyz-sydykov/go-web/infrastructure/logger/logger.go (100.0%)</option>
 				
-				<option value="file9">github.com/chyngyz-sydykov/go-web/infrastructure/messagebroker/rabbitmq.go (0.0%)</option>
+				<option value="file9">github.com/chyngyz-sydykov/go-web/infrastructure/messagebroker/rabbitmq.go (82.8%)</option>
 				
 				<option value="file10">github.com/chyngyz-sydykov/go-web/internal/book/repository.go (81.2%)</option>
 				
@@ -583,28 +583,28 @@ type RabbitMQPublisher struct {
         queueName string
 }
 
-func NewRabbitMQPublisher(url, queueName string) (MessageBrokerInterface, error) <span class="cov0" title="0">{
+func NewRabbitMQPublisher(url, queueName string) (MessageBrokerInterface, error) <span class="cov8" title="1">{
         conn, err := amqp.Dial(url)
-        if err != nil </span><span class="cov0" title="0">{
+        if err != nil </span><span class="cov8" title="1">{
                 return nil, fmt.Errorf("failed to connect to RabbitMQ: %w", err)
         }</span>
-        <span class="cov0" title="0">return &amp;RabbitMQPublisher{
+        <span class="cov8" title="1">return &amp;RabbitMQPublisher{
                 conn:      conn,
                 url:       url,
                 queueName: queueName,
         }, nil</span>
 }
 
-func (publisher *RabbitMQPublisher) InitializeMessageBroker() <span class="cov0" title="0">{
+func (publisher *RabbitMQPublisher) InitializeMessageBroker() <span class="cov8" title="1">{
         publisher.createQueue()
 }</span>
 
-func (publisher *RabbitMQPublisher) createQueue() error <span class="cov0" title="0">{
+func (publisher *RabbitMQPublisher) createQueue() error <span class="cov8" title="1">{
         ch, err := publisher.conn.Channel()
         if err != nil </span><span class="cov0" title="0">{
                 return fmt.Errorf("failed to open a channel: %w", err)
         }</span>
-        <span class="cov0" title="0">defer ch.Close()
+        <span class="cov8" title="1">defer ch.Close()
 
         // Declare the queue
         _, err = ch.QueueDeclare(
@@ -618,22 +618,22 @@ func (publisher *RabbitMQPublisher) createQueue() error <span class="cov0" title
         if err != nil </span><span class="cov0" title="0">{
                 return fmt.Errorf("failed to declare queue: %w", err)
         }</span>
-        <span class="cov0" title="0">return nil</span>
+        <span class="cov8" title="1">return nil</span>
 }
 
-func (publisher *RabbitMQPublisher) Publish(message interface{}) error <span class="cov0" title="0">{
+func (publisher *RabbitMQPublisher) Publish(message interface{}) error <span class="cov8" title="1">{
         ch, err := publisher.conn.Channel()
         if err != nil </span><span class="cov0" title="0">{
                 return fmt.Errorf("failed to open a channel: %w", err)
         }</span>
-        <span class="cov0" title="0">defer ch.Close()
+        <span class="cov8" title="1">defer ch.Close()
 
         body, err := json.Marshal(message)
         if err != nil </span><span class="cov0" title="0">{
                 return fmt.Errorf("failed to marshal message: %w", err)
         }</span>
 
-        <span class="cov0" title="0">ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+        <span class="cov8" title="1">ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
         defer cancel()
 
         // Publish the message
@@ -650,12 +650,12 @@ func (publisher *RabbitMQPublisher) Publish(message interface{}) error <span cla
                 return fmt.Errorf("failed to publish message: %w", err)
         }</span>
 
-        <span class="cov0" title="0">log.Printf("[x] Sent to queue %s: %s\n", publisher.queueName, body)
+        <span class="cov8" title="1">log.Printf("[x] Sent to queue %s: %s\n", publisher.queueName, body)
         return nil</span>
 }
 
-func (publisher *RabbitMQPublisher) Close() <span class="cov0" title="0">{
-        if publisher.conn != nil </span><span class="cov0" title="0">{
+func (publisher *RabbitMQPublisher) Close() <span class="cov8" title="1">{
+        if publisher.conn != nil </span><span class="cov8" title="1">{
                 publisher.conn.Close()
         }</span>
 }
@@ -734,6 +734,8 @@ import (
         "gorm.io/gorm"
 )
 
+const BOOKUPDATED_EVENTNAME = "bookUpdated"
+
 type BookServiceInterface interface {
         GetAll() ([]models.Book, error)
         GetByID(id int) (BookDTO, error)
@@ -792,7 +794,7 @@ func (service *BookService) Update(id int, payload models.Book) (*models.Book, e
                 return nil, err
         }</span>
 
-        <span class="cov8" title="1">err = service.publishMessage(book, "bookUpdated")
+        <span class="cov8" title="1">err = service.publishMessage(book, BOOKUPDATED_EVENTNAME)
         if err != nil </span><span class="cov0" title="0">{
                 fmt.Println("Failed to publish message")
                 return nil, err
