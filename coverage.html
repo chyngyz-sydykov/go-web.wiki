@@ -55,7 +55,7 @@
 			<div id="nav">
 				<select id="files">
 				
-				<option value="file0">github.com/chyngyz-sydykov/go-web/application/handlers/bookHandler.go (88.9%)</option>
+				<option value="file0">github.com/chyngyz-sydykov/go-web/application/handlers/bookHandler.go (89.1%)</option>
 				
 				<option value="file1">github.com/chyngyz-sydykov/go-web/application/handlers/handlers.go (100.0%)</option>
 				
@@ -75,9 +75,9 @@
 				
 				<option value="file9">github.com/chyngyz-sydykov/go-web/infrastructure/messagebroker/rabbitmq.go (82.8%)</option>
 				
-				<option value="file10">github.com/chyngyz-sydykov/go-web/internal/book/repository.go (81.2%)</option>
+				<option value="file10">github.com/chyngyz-sydykov/go-web/internal/book/repository.go (82.4%)</option>
 				
-				<option value="file11">github.com/chyngyz-sydykov/go-web/internal/book/service.go (86.5%)</option>
+				<option value="file11">github.com/chyngyz-sydykov/go-web/internal/book/service.go (88.1%)</option>
 				
 				<option value="file12">github.com/chyngyz-sydykov/go-web/internal/rating/service.go (96.4%)</option>
 				
@@ -117,13 +117,20 @@ type BookResponseDto struct {
         Title       string `json:"title"`
         ICBN        string `json:"icbn"`
         PublishedAt time.Time
-        authorId    uint `json:"author_id"`
+        AuthorId    uint `json:"author_id"`
 }
 
 func NewBookHandler(service book.BookService, commonHandler CommonHandler) *BookHandler <span class="cov8" title="1">{
         return &amp;BookHandler{service: service, commonHandler: commonHandler}
 }</span>
 
+// @Summary Get all books
+// @Description Retrieve a list of all books
+// @Tags books
+// @Produce json
+// @Success 200 {array} models.Book
+// @Failure 500 {object} ErrorResponse
+// @Router /books [get]
 func (handler *BookHandler) GetAll(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
         books, err := handler.service.GetAll()
         if err != nil </span><span class="cov0" title="0">{
@@ -140,6 +147,16 @@ func (handler *BookHandler) GetAll(w http.ResponseWriter, r *http.Request) <span
         <span class="cov8" title="1">json.NewEncoder(w).Encode(books)</span>
 }
 
+// @Summary Get a book by ID
+// @Description Retrieve details of a specific book by its ID
+// @Tags books
+// @Produce json
+// @Param bookId path int true "Book ID"
+// @Success 200 {object} models.Book
+// @Failure 400 {object} ErrorResponse "Invalid book ID"
+// @Failure 404 {object} ErrorResponse "Book not found"
+// @Failure 500 {object} ErrorResponse "Server error"
+// @Router /books/{bookId} [get]
 func (handler *BookHandler) GetByID(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
         bookId, err := strconv.ParseUint(r.PathValue("bookId"), 10, 64)
 
@@ -174,9 +191,19 @@ func (handler *BookHandler) GetByID(w http.ResponseWriter, r *http.Request) <spa
         <span class="cov8" title="1">json.NewEncoder(w).Encode(book)</span>
 }
 
+// @Summary Create a new book
+// @Description Add a new book to the library
+// @Tags books
+// @Accept json
+// @Produce json
+// @Param book body book.BookRequest true "Book payload"
+// @Success 201 {object} models.Book
+// @Failure 400 {object} ErrorResponse "Invalid payload"
+// @Failure 500 {object} ErrorResponse "Server error"
+// @Router /books [post]
 func (handler *BookHandler) Create(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
-        var book models.Book
-        err := json.NewDecoder(r.Body).Decode(&amp;book)
+        var bookRequest book.BookRequest
+        err := json.NewDecoder(r.Body).Decode(&amp;bookRequest)
         if err != nil </span><span class="cov8" title="1">{
                 handler.commonHandler.HandleError(w, err, http.StatusBadRequest,
                         ErrorResponse{
@@ -187,7 +214,9 @@ func (handler *BookHandler) Create(w http.ResponseWriter, r *http.Request) <span
                         })
                 return
         }</span>
-        <span class="cov8" title="1">if err := handler.service.Create(&amp;book); err != nil </span><span class="cov8" title="1">{
+
+        <span class="cov8" title="1">book, err := handler.service.Create(bookRequest)
+        if err != nil </span><span class="cov8" title="1">{
 
                 handler.commonHandler.HandleError(w, err, http.StatusInternalServerError,
                         ErrorResponse{
@@ -203,8 +232,19 @@ func (handler *BookHandler) Create(w http.ResponseWriter, r *http.Request) <span
         json.NewEncoder(w).Encode(book)</span>
 }
 
+// @Summary Update a book
+// @Description Update details of a specific book
+// @Tags books
+// @Accept json
+// @Produce json
+// @Param bookId path int true "Book ID"
+// @Param book body book.BookRequest true "Book payload"
+// @Success 200 {object} models.Book
+// @Failure 400 {object} ErrorResponse "Invalid book ID or payload"
+// @Failure 404 {object} ErrorResponse "Book not found"
+// @Failure 500 {object} ErrorResponse "Server error"
+// @Router /books/{bookId} [put]
 func (handler *BookHandler) Update(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
-
         bookId, err := strconv.ParseUint(r.PathValue("bookId"), 10, 64)
 
         if err != nil </span><span class="cov8" title="1">{
@@ -217,10 +257,9 @@ func (handler *BookHandler) Update(w http.ResponseWriter, r *http.Request) <span
                         })
                 return
         }</span>
+        <span class="cov8" title="1">var bookRequest book.BookRequest
 
-        <span class="cov8" title="1">var payload models.Book
-
-        err = json.NewDecoder(r.Body).Decode(&amp;payload)
+        err = json.NewDecoder(r.Body).Decode(&amp;bookRequest)
         if err != nil </span><span class="cov8" title="1">{
                 handler.commonHandler.HandleError(w, err, http.StatusBadRequest,
                         ErrorResponse{
@@ -232,7 +271,7 @@ func (handler *BookHandler) Update(w http.ResponseWriter, r *http.Request) <span
                 return
         }</span>
         <span class="cov8" title="1">var updatedBook *models.Book
-        updatedBook, err = handler.service.Update(int(bookId), payload)
+        updatedBook, err = handler.service.Update(int(bookId), bookRequest)
         if err != nil </span><span class="cov8" title="1">{
                 if errors.Is(err, my_error.ErrNotFound) </span><span class="cov8" title="1">{
                         handler.commonHandler.HandleError(w, err, http.StatusNotFound,
@@ -258,6 +297,18 @@ func (handler *BookHandler) Update(w http.ResponseWriter, r *http.Request) <span
         w.WriteHeader(http.StatusOK)
         json.NewEncoder(w).Encode(updatedBook)</span>
 }
+
+// Delete handles the HTTP request to delete a book by its ID.
+// @Summary Delete a book
+// @Description Delete a book by its ID
+// @Tags books
+// @Produce json
+// @Param bookId path int true "Book ID"
+// @Success 200 {object} string "Book deleted successfully"
+// @Failure 400 {object} ErrorResponse "Invalid book ID"
+// @Failure 404 {object} ErrorResponse "Book not found"
+// @Failure 500 {object} ErrorResponse "Server error"
+// @Router /api/v1/books/{bookId} [delete]
 
 func (handler *BookHandler) Delete(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
 
@@ -372,6 +423,16 @@ func NewRatingHandler(service rating.RatingServiceInterface, commonHandler Commo
         }
 }</span>
 
+// @Summary Save a rating
+// @Description Save a rating for a specific book
+// @Tags ratings
+// @Accept json
+// @Produce json
+// @Param rating body rating.RatingDTO true "Rating payload"
+// @Success 201 {object} rating.RatingDTO
+// @Failure 400 {object} ErrorResponse "Invalid payload"
+// @Failure 500 {object} ErrorResponse "Server error"
+// @Router /ratings [post]
 func (handler *RatingHandler) SaveRating(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
         var ratingDTO rating.RatingDTO
         err := json.NewDecoder(r.Body).Decode(&amp;ratingDTO)
@@ -482,8 +543,18 @@ import (
         "net/http"
 
         "github.com/chyngyz-sydykov/go-web/application"
+        _ "github.com/chyngyz-sydykov/go-web/docs"
+        httpSwagger "github.com/swaggo/http-swagger"
 )
 
+// @title           Go Web API
+// @version         1.0
+// @description     This is a sample server for a bookstore API.
+// @contact.name   You wish. no support whatsoever
+// @contact.email  chyngys6@gmail.com
+// @host      localhost:8000
+// @BasePath  /api/v1
+// @schemes   http
 func InitializeRouter(app *application.App) *http.ServeMux <span class="cov8" title="1">{
         mux := http.NewServeMux()
 
@@ -497,7 +568,12 @@ func InitializeRouter(app *application.App) *http.ServeMux <span class="cov8" ti
 
         v1 := http.NewServeMux()
         v1.Handle("/api/v1/", http.StripPrefix("/api/v1", mux))
-        return v1
+
+        root := http.NewServeMux()
+        root.Handle("/swagger/", httpSwagger.WrapHandler)
+        root.Handle("/api/v1/", v1)
+
+        return root
 }</span>
 </pre>
 		
@@ -672,7 +748,7 @@ import (
 type BookRepositoryInterface interface {
         GetAll() ([]models.Book, error)
         GetByID(id int) (models.Book, error)
-        Create(book models.Book) error
+        Create(book models.Book) (*models.Book, error)
         Update(book *models.Book, payload models.Book) error
 }
 
@@ -700,8 +776,9 @@ func (repository *BookRepository) GetByID(id int) (models.Book, error) <span cla
         <span class="cov8" title="1">return book, nil</span>
 }
 
-func (repository *BookRepository) Create(book *models.Book) error <span class="cov8" title="1">{
-        return repository.db.Create(&amp;book).Error
+func (repository *BookRepository) Create(book *models.Book) (*models.Book, error) <span class="cov8" title="1">{
+        err := repository.db.Create(&amp;book).Error
+        return book, err
 }</span>
 
 func (repository *BookRepository) Update(book *models.Book, payload models.Book) error <span class="cov8" title="1">{
@@ -739,8 +816,8 @@ const BOOKUPDATED_EVENTNAME = "bookUpdated"
 type BookServiceInterface interface {
         GetAll() ([]models.Book, error)
         GetByID(id int) (BookDTO, error)
-        Create(book *models.Book) error
-        Update(id int, payload models.Book) (*models.Book, error)
+        Create(book BookRequest) (*models.Book, error)
+        Update(id int, payload BookRequest) (*models.Book, error)
         Delete(id int) error
 }
 
@@ -775,11 +852,14 @@ func (service *BookService) GetByID(id int) (BookDTO, error) <span class="cov8" 
         <span class="cov8" title="1">return service.mapToBookingDTO(book, ratings), nil</span>
 }
 
-func (service *BookService) Create(book *models.Book) error <span class="cov8" title="1">{
-        return service.repository.Create(book)
+func (service *BookService) Create(bookRequest BookRequest) (*models.Book, error) <span class="cov8" title="1">{
+        gormBook := service.mapBookRequestToGormBook(bookRequest)
+        publishedAt := time.Now()
+        gormBook.PublishedAt = &amp;publishedAt
+        return service.repository.Create(gormBook)
 }</span>
 
-func (service *BookService) Update(id int, payload models.Book) (*models.Book, error) <span class="cov8" title="1">{
+func (service *BookService) Update(id int, bookRequest BookRequest) (*models.Book, error) <span class="cov8" title="1">{
         var book models.Book
 
         // Find the book by ID
@@ -789,7 +869,8 @@ func (service *BookService) Update(id int, payload models.Book) (*models.Book, e
         }</span>
 
         // Update the book with the payload fields
-        <span class="cov8" title="1">err = service.repository.Update(&amp;book, payload)
+        <span class="cov8" title="1">payload := service.mapBookRequestToGormBook(bookRequest)
+        err = service.repository.Update(&amp;book, *payload)
         if err != nil </span><span class="cov0" title="0">{
                 return nil, err
         }</span>
@@ -836,6 +917,14 @@ func (service *BookService) mapToBookingDTO(book models.Book, ratingDTO []rating
                 },
         }
         return bookDTO
+}</span>
+
+func (service *BookService) mapBookRequestToGormBook(bookRequest BookRequest) *models.Book <span class="cov8" title="1">{
+        return &amp;models.Book{
+                Title:    bookRequest.Title,
+                ICBN:     bookRequest.ICBN,
+                AuthorId: int64(bookRequest.AuthorID),
+        }
 }</span>
 
 func (service *BookService) publishMessage(book models.Book, event string) error <span class="cov8" title="1">{
